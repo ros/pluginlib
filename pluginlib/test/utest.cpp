@@ -34,6 +34,8 @@
 #include <string>
 #include <pluginlib/class_loader.hpp>  // NOLINT
 
+#include "rcpputils/env.hpp"  // NOLINT
+#include "rcpputils/shared_library.hpp"  // NOLINT
 #include "rcutils/logging_macros.h"  // NOLINT
 
 #include <test_base.hpp>
@@ -258,6 +260,60 @@ TEST(PluginlibTest, libraryPathWithDirectories) {
   std::shared_ptr<test_base::Fubar> foo = loader.createSharedInstance("test_pluginlib/foo");
   foo->initialize(10.0);
   EXPECT_EQ(100.0, foo->result());
+}
+
+TEST(PluginlibTest, libraryPathEndingInSeparator) {
+  // A 'path' ending in a separator has no file name. It must not be reduced to
+  // an empty library name, which would match a library file called only
+  // "lib.so" (or ".dll", "lib.dylib") in the package's library directories.
+  // Such a file is put in a temporary package to catch that.
+  const std::filesystem::path prefix =
+    std::filesystem::temp_directory_path() / "pluginlib_utest_libraryPathEndingInSeparator";
+  std::filesystem::remove_all(prefix);
+  std::filesystem::create_directories(prefix / "share" / "ament_index" / "resource_index" /
+    "packages");
+  std::ofstream(prefix / "share" / "ament_index" / "resource_index" / "packages" /
+    "pluginlib_trailing_separator");
+  std::filesystem::create_directories(prefix / "lib");
+  std::ofstream(prefix / "lib" / rcpputils::get_platform_library_name(""));
+
+  const std::filesystem::path xml_dir = prefix / "share" / "pluginlib_trailing_separator";
+  std::filesystem::create_directories(xml_dir);
+  std::ofstream(xml_dir / "package.xml") <<
+    "<package format=\"2\"><name>pluginlib_trailing_separator</name></package>\n";
+  const std::filesystem::path xml_path = xml_dir / "plugins.xml";
+  std::ofstream(xml_path) <<
+    "<library path=\"some/dir/\">\n"
+    "  <class name=\"pluginlib_trailing_separator/foo\" type=\"test_plugins::Foo\""
+    " base_class_type=\"test_base::Fubar\"/>\n"
+    "</library>\n";
+
+#ifdef _WIN32
+  const char * kEnvListSeparator = ";";
+#else
+  const char * kEnvListSeparator = ":";
+#endif
+  // Restore the environment and remove the files even if an assertion fails.
+  struct Cleanup
+  {
+    std::string ament_prefix_path;
+    std::filesystem::path prefix;
+    ~Cleanup()
+    {
+      rcpputils::set_env_var("AMENT_PREFIX_PATH", ament_prefix_path.c_str());
+      std::filesystem::remove_all(prefix);
+    }
+  } cleanup{rcpputils::get_env_var("AMENT_PREFIX_PATH"), prefix};
+  ASSERT_TRUE(rcpputils::set_env_var(
+      "AMENT_PREFIX_PATH",
+      (prefix.string() + kEnvListSeparator + cleanup.ament_prefix_path).c_str()));
+
+  pluginlib::ClassLoader<test_base::Fubar> loader(
+    "test_pluginlib", "test_base::Fubar", "plugin", {xml_path.string()});
+  ASSERT_TRUE(loader.isClassAvailable("pluginlib_trailing_separator/foo"));
+  EXPECT_THROW(
+    loader.getClassLibraryPath("pluginlib_trailing_separator/foo"),
+    pluginlib::LibraryLoadException);
 }
 
 // Run all the tests that were declared with TEST()

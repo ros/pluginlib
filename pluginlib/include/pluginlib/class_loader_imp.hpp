@@ -780,7 +780,10 @@ std::string ClassLoader<T>::stripAllButFileFromPath(const std::string & path)
   // separator produces names such as "lib/foo.so" (or "/foo.dll" on Windows)
   // once the platform prefix and suffix are added, which never match a file in
   // the search directories.
-  return std::filesystem::path(path).filename().string();
+  // A path ending in a separator (e.g. "some/dir/") has no file name; keep it
+  // unchanged instead of returning an empty name.
+  const std::string file_name = std::filesystem::path(path).filename().string();
+  return file_name.empty() ? path : file_name;
 }
 
 template<class T>
