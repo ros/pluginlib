@@ -349,10 +349,22 @@ TEST(PluginlibTest, libraryFailsToLoad) {
 
   const char * ament_prefix_path = nullptr;
   ASSERT_EQ(nullptr, rcutils_get_env("AMENT_PREFIX_PATH", &ament_prefix_path));
-  const std::string original_ament_prefix_path = ament_prefix_path;
+
+  // Restore the environment and remove the files even if the test ends early.
+  struct Cleanup
+  {
+    std::string original_ament_prefix_path;
+    std::filesystem::path prefix;
+    ~Cleanup()
+    {
+      EXPECT_TRUE(rcutils_set_env("AMENT_PREFIX_PATH", original_ament_prefix_path.c_str()));
+      std::filesystem::remove_all(prefix);
+    }
+  } cleanup{ament_prefix_path, prefix};
+
   const char separator = std::filesystem::path::preferred_separator == '\\' ? ';' : ':';
   const std::string new_ament_prefix_path =
-    prefix.string() + separator + original_ament_prefix_path;
+    prefix.string() + separator + cleanup.original_ament_prefix_path;
   ASSERT_TRUE(rcutils_set_env("AMENT_PREFIX_PATH", new_ament_prefix_path.c_str()));
 
   const std::string xml_path = writePluginXml(
@@ -372,8 +384,6 @@ TEST(PluginlibTest, libraryFailsToLoad) {
         << ex.what();
     }
   }
-
-  EXPECT_TRUE(rcutils_set_env("AMENT_PREFIX_PATH", original_ament_prefix_path.c_str()));
 }
 
 // Run all the tests that were declared with TEST()
