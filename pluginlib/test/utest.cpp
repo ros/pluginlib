@@ -36,6 +36,7 @@
 #include <vector>
 #include <pluginlib/class_loader.hpp>  // NOLINT
 
+#include "rcpputils/env.hpp"  // NOLINT
 #include "rcpputils/shared_library.hpp"  // NOLINT
 #include "rcutils/env.h"  // NOLINT
 #include "rcutils/logging_macros.h"  // NOLINT
@@ -198,6 +199,134 @@ TEST(PluginlibTest, Splitting) {
   EXPECT_EQ(pl.getName(""), "");
 }
 
+// Writes 'content' to 'path', creating the parent directories.
+static void writeFile(const std::filesystem::path & path, const std::string & content)
+{
+  std::filesystem::create_directories(path.parent_path());
+  std::ofstream(path) << content;
+}
+
+// Writes a plugin description XML next to a package.xml for 'package_name'
+// in a fresh temporary directory. By default that is 'test_pluginlib', so that
+// libraries are looked up in its mock install prefix. Returns the path to the
+// plugin XML.
+static std::string writePluginXml(
+  const std::string & test_name, const std::string & content,
+  const std::string & package_name = "test_pluginlib")
+{
+  const std::filesystem::path dir =
+    std::filesystem::temp_directory_path() / ("pluginlib_utest_" + test_name);
+  std::filesystem::remove_all(dir);
+  writeFile(dir / "package.xml",
+    "<package format=\"2\"><name>" + package_name + "</name></package>\n");
+  writeFile(dir / "plugins.xml", content);
+  return (dir / "plugins.xml").string();
+}
+
+TEST(PluginlibTest, libraryWithoutPathIsSkipped) {
+  // A <library> without a usable 'path' attribute must be skipped, and the
+  // remaining libraries must still be parsed (this used to loop forever).
+  const std::string xml_path = writePluginXml(
+    "libraryWithoutPathIsSkipped",
+    "<class_libraries>\n"
+    "  <library>\n"
+    "    <class name=\"test_pluginlib/no_path\" type=\"test_plugins::Foo\""
+    " base_class_type=\"test_base::Fubar\"/>\n"
+    "  </library>\n"
+    "  <library path=\"\">\n"
+    "    <class name=\"test_pluginlib/empty_path\" type=\"test_plugins::Foo\""
+    " base_class_type=\"test_base::Fubar\"/>\n"
+    "  </library>\n"
+    "  <library path=\"test_plugins\">\n"
+    "    <class name=\"test_pluginlib/foo\" type=\"test_plugins::Foo\""
+    " base_class_type=\"test_base::Fubar\"/>\n"
+    "  </library>\n"
+    "</class_libraries>\n");
+
+  pluginlib::ClassLoader<test_base::Fubar> loader(
+    "test_pluginlib", "test_base::Fubar", "plugin", {xml_path});
+
+  EXPECT_FALSE(loader.isClassAvailable("test_pluginlib/no_path"));
+  EXPECT_FALSE(loader.isClassAvailable("test_pluginlib/empty_path"));
+  ASSERT_TRUE(loader.isClassAvailable("test_pluginlib/foo"));
+
+  std::shared_ptr<test_base::Fubar> foo = loader.createSharedInstance("test_pluginlib/foo");
+  foo->initialize(10.0);
+  EXPECT_EQ(100.0, foo->result());
+}
+
+TEST(PluginlibTest, libraryPathWithDirectories) {
+  // The library is found by its file name when the 'path' attribute also
+  // contains directories that do not exist in the search paths.
+  const std::string xml_path = writePluginXml(
+    "libraryPathWithDirectories",
+    "<library path=\"some/dir/test_plugins\">\n"
+    "  <class name=\"test_pluginlib/foo\" type=\"test_plugins::Foo\""
+    " base_class_type=\"test_base::Fubar\"/>\n"
+    "</library>\n");
+
+  pluginlib::ClassLoader<test_base::Fubar> loader(
+    "test_pluginlib", "test_base::Fubar", "plugin", {xml_path});
+
+  std::shared_ptr<test_base::Fubar> foo = loader.createSharedInstance("test_pluginlib/foo");
+  foo->initialize(10.0);
+  EXPECT_EQ(100.0, foo->result());
+}
+
+TEST(PluginlibTest, libraryPathEndingInSeparator) {
+  // A 'path' ending in a separator has no file name. It must not be reduced to
+  // an empty library name, which would match a library file called only
+  // "lib.so" (or ".dll", "lib.dylib") in the package's library directories.
+  // Such a file is put in a temporary package to catch that.
+  const std::filesystem::path prefix =
+    std::filesystem::temp_directory_path() / "pluginlib_utest_libraryPathEndingInSeparator";
+  std::filesystem::remove_all(prefix);
+  std::filesystem::create_directories(prefix / "share" / "ament_index" / "resource_index" /
+    "packages");
+  std::ofstream(prefix / "share" / "ament_index" / "resource_index" / "packages" /
+    "pluginlib_trailing_separator");
+  std::filesystem::create_directories(prefix / "lib");
+  std::ofstream(prefix / "lib" / rcpputils::get_platform_library_name(""));
+
+  const std::filesystem::path xml_dir = prefix / "share" / "pluginlib_trailing_separator";
+  std::filesystem::create_directories(xml_dir);
+  std::ofstream(xml_dir / "package.xml") <<
+    "<package format=\"2\"><name>pluginlib_trailing_separator</name></package>\n";
+  const std::filesystem::path xml_path = xml_dir / "plugins.xml";
+  std::ofstream(xml_path) <<
+    "<library path=\"some/dir/\">\n"
+    "  <class name=\"pluginlib_trailing_separator/foo\" type=\"test_plugins::Foo\""
+    " base_class_type=\"test_base::Fubar\"/>\n"
+    "</library>\n";
+
+#ifdef _WIN32
+  const char * kEnvListSeparator = ";";
+#else
+  const char * kEnvListSeparator = ":";
+#endif
+  // Restore the environment and remove the files even if an assertion fails.
+  struct Cleanup
+  {
+    std::string ament_prefix_path;
+    std::filesystem::path prefix;
+    ~Cleanup()
+    {
+      rcpputils::set_env_var("AMENT_PREFIX_PATH", ament_prefix_path.c_str());
+      std::filesystem::remove_all(prefix);
+    }
+  } cleanup{rcpputils::get_env_var("AMENT_PREFIX_PATH"), prefix};
+  ASSERT_TRUE(rcpputils::set_env_var(
+      "AMENT_PREFIX_PATH",
+      (prefix.string() + kEnvListSeparator + cleanup.ament_prefix_path).c_str()));
+
+  pluginlib::ClassLoader<test_base::Fubar> loader(
+    "test_pluginlib", "test_base::Fubar", "plugin", {xml_path.string()});
+  ASSERT_TRUE(loader.isClassAvailable("pluginlib_trailing_separator/foo"));
+  EXPECT_THROW(
+    loader.getClassLibraryPath("pluginlib_trailing_separator/foo"),
+    pluginlib::LibraryLoadException);
+}
+
 TEST(PluginlibTest, classInformation) {
   pluginlib::ClassLoader<test_base::Fubar> pl("test_pluginlib", "test_base::Fubar");
 
@@ -286,31 +415,10 @@ TEST(PluginlibTest, refreshDeclaredClasses) {
   EXPECT_EQ(100.0, foo->result());
 }
 
-// Writes 'content' to 'path', creating the parent directories.
-static void writeFile(const std::filesystem::path & path, const std::string & content)
-{
-  std::filesystem::create_directories(path.parent_path());
-  std::ofstream(path) << content;
-}
-
-// Writes a plugin description XML, next to a package.xml for 'package_name',
-// in a fresh temporary directory. Returns the path to the plugin XML.
-static std::string writePluginXml(
-  const std::string & test_name, const std::string & package_name, const std::string & content)
-{
-  const std::filesystem::path dir =
-    std::filesystem::temp_directory_path() / ("pluginlib_utest_" + test_name);
-  std::filesystem::remove_all(dir);
-  writeFile(dir / "package.xml",
-    "<package format=\"2\"><name>" + package_name + "</name></package>");
-  writeFile(dir / "plugins.xml", content);
-  return (dir / "plugins.xml").string();
-}
-
 TEST(PluginlibTest, libraryNameWithLibPrefix) {
   // 'libtest_plugins' is found as 'test_plugins' on every platform.
   const std::string xml_path = writePluginXml(
-    "libraryNameWithLibPrefix", "test_pluginlib",
+    "libraryNameWithLibPrefix",
     "<library path=\"libtest_plugins\">"
     "<class name=\"test_pluginlib/foo\" type=\"test_plugins::Foo\""
     " base_class_type=\"test_base::Fubar\"/>"
@@ -325,7 +433,7 @@ TEST(PluginlibTest, libraryNameWithLibPrefix) {
 
 TEST(PluginlibTest, libraryNotFound) {
   const std::string xml_path = writePluginXml(
-    "libraryNotFound", "test_pluginlib",
+    "libraryNotFound",
     "<library path=\"does_not_exist\">"
     "<class name=\"test_pluginlib/foo\" type=\"test_plugins::Foo\""
     " base_class_type=\"test_base::Fubar\"/>"
@@ -368,11 +476,12 @@ TEST(PluginlibTest, libraryFailsToLoad) {
   ASSERT_TRUE(rcutils_set_env("AMENT_PREFIX_PATH", new_ament_prefix_path.c_str()));
 
   const std::string xml_path = writePluginXml(
-    "libraryFailsToLoad", "broken_pkg",
+    "libraryFailsToLoad",
     "<library path=\"broken_plugins\">"
     "<class name=\"broken_pkg/foo\" type=\"test_plugins::Foo\""
     " base_class_type=\"test_base::Fubar\"/>"
-    "</library>");
+    "</library>",
+    "broken_pkg");
   {
     pluginlib::ClassLoader<test_base::Fubar> pl(
       "test_pluginlib", "test_base::Fubar", "plugin", {xml_path});
