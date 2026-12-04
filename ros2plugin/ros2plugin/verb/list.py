@@ -67,7 +67,10 @@ class ListVerb(VerbExtension):
                     print(f'Package {package_name} not found.')
                     continue
 
-                plugin_xml = os.path.join(package_prefix, package_plugin_resource)
+                # The ament index stores the path with forward slashes, so normalize it
+                # to get native separators on all platforms.
+                plugin_xml = os.path.normpath(
+                    os.path.join(package_prefix, package_plugin_resource))
                 if not os.path.isfile(plugin_xml):
                     print(f'XML manifest {os.path.basename(plugin_xml)} not found.')
                     continue
