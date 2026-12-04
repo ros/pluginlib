@@ -533,7 +533,6 @@ ClassLoader<T>::getPackageFromPluginXMLFilePath(const std::string & plugin_xml_f
   // variable "package_". The plugin xml file can be located anywhere in the source tree for a
   // package
 
-  // catkin and ament:
   // 1. Find nearest encasing package.xml
   // 2. Extract name of package from package.xml
 
@@ -660,8 +659,11 @@ void ClassLoader<T>::processSingleXMLPluginFile(
     config = config->FirstChildElement("library");
   }
 
-  tinyxml2::XMLElement * library = config;
-  while (library != nullptr) {
+  // Advance to the next <library> in the loop statement so that the error
+  // paths below, which `continue`, cannot loop forever on the same element.
+  for (tinyxml2::XMLElement * library = config; library != nullptr;
+    library = library->NextSiblingElement("library"))
+  {
     const char * path = library->Attribute("path");
     if (nullptr == path) {
       RCUTILS_LOG_ERROR_NAMED("pluginlib.ClassLoader",
@@ -678,8 +680,8 @@ void ClassLoader<T>::processSingleXMLPluginFile(
     std::string package_name = getPackageFromPluginXMLFilePath(xml_file);
     if ("" == package_name) {
       RCUTILS_LOG_ERROR_NAMED("pluginlib.ClassLoader",
-        "Could not find package manifest (neither package.xml or deprecated "
-        "manifest.xml) at same directory level as the plugin XML file %s. "
+        "Could not find package manifest (package.xml) at same directory level "
+        "as the plugin XML file %s. "
         "Plugins will likely not be exported properly.\n)",
         xml_file.c_str());
     }
@@ -737,7 +739,6 @@ void ClassLoader<T>::processSingleXMLPluginFile(
       // step to next class_element
       class_element = class_element->NextSiblingElement("class");
     }
-    library = library->NextSiblingElement("library");
   }
 }
 
@@ -774,12 +775,14 @@ template<class T>
 std::string ClassLoader<T>::stripAllButFileFromPath(const std::string & path)
 /***************************************************************************/
 {
-  size_t c = path.find_last_of(getPathSeparator());
-  if (std::string::npos == c) {
-    return path;
-  } else {
-    return path.substr(c, path.size());
-  }
+  // Return only the file name, without a leading separator. Keeping the
+  // separator produces names such as "lib/foo.so" (or "/foo.dll" on Windows)
+  // once the platform prefix and suffix are added, which never match a file in
+  // the search directories.
+  // A path ending in a separator (e.g. "some/dir/") has no file name; keep it
+  // unchanged instead of returning an empty name.
+  const std::string file_name = std::filesystem::path(path).filename().string();
+  return file_name.empty() ? path : file_name;
 }
 
 template<class T>

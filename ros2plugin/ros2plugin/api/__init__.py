@@ -47,10 +47,12 @@ def get_package_names_with_plugin_resource_types():
 
     :return: a list of packages exporting plugins.
     """
-    packages = []
+    # A package exporting plugins for several base classes is listed only once.
+    # A dict keeps the packages unique and in the order they were found.
+    packages = {}
     for plugin in get_registered_plugin_resource_list():
-        packages += list(get_resources(plugin).keys())
-    return packages
+        packages.update(dict.fromkeys(get_resources(plugin)))
+    return list(packages)
 
 
 def get_package_plugin_resource(*, package_name=None):
