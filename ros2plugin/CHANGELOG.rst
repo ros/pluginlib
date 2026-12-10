@@ -2,8 +2,8 @@
 Changelog for package ros2plugin
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Forthcoming
------------
+5.8.6 (2026-12-09)
+------------------
 * Clean ros2plugin dependencies (`#310 <https://github.com/ros/pluginlib/issues/310>`_) (`#312 <https://github.com/ros/pluginlib/issues/312>`_)
 * Contributors: Alejandro Hernández Cordero
 
