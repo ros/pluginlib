@@ -2,8 +2,8 @@
 Changelog for package ros2plugin
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Forthcoming
------------
+6.0.4 (2026-12-09)
+------------------
 * Normalize the plugin XML path in ros2 plugin list (`#325 <https://github.com/ros/pluginlib/issues/325>`_)
   The ament index stores the path to the plugin XML with forward slashes,
   so joining it onto the package prefix gave a path with mixed separators

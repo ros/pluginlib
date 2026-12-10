@@ -2,8 +2,8 @@
 Changelog for package pluginlib
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Forthcoming
------------
+6.0.4 (2026-12-09)
+------------------
 * Handle unknown packages in list_plugins and add tests (`#319 <https://github.com/ros/pluginlib/issues/319>`_)
 * Add tests for the ClassLoader API and its error paths (`#318 <https://github.com/ros/pluginlib/issues/318>`_)
   * Add tests for the ClassLoader API and its error paths
