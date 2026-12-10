@@ -2,6 +2,19 @@
 Changelog for package pluginlib
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* Handle unknown packages in list_plugins and add tests (`#319 <https://github.com/ros/pluginlib/issues/319>`_)
+* Add tests for the ClassLoader API and its error paths (`#318 <https://github.com/ros/pluginlib/issues/318>`_)
+  * Add tests for the ClassLoader API and its error paths
+  * Restore AMENT_PREFIX_PATH even if libraryFailsToLoad ends early
+  ---------
+  Co-authored-by: Michael Carroll <mjcarroll.oss@gmail.com>
+* Fix infinite loop and library name lookup in plugin XML parsing (`#316 <https://github.com/ros/pluginlib/issues/316>`_)
+* Add tests for plugin XML parsing (`#317 <https://github.com/ros/pluginlib/issues/317>`_)
+* Remove ROS 1 leftovers (`#322 <https://github.com/ros/pluginlib/issues/322>`_)
+* Contributors: Alejandro Hernández Cordero
+
 6.0.3 (2026-10-22)
 ------------------
 

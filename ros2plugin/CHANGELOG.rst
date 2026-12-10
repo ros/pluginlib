@@ -2,6 +2,19 @@
 Changelog for package ros2plugin
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* Normalize the plugin XML path in ros2 plugin list (`#325 <https://github.com/ros/pluginlib/issues/325>`_)
+  The ament index stores the path to the plugin XML with forward slashes,
+  so joining it onto the package prefix gave a path with mixed separators
+  on Windows.  That path is printed in the error messages, and the tests
+  expect it to use native separators, so test_list_all and
+  test_class_with_missing_attributes_is_skipped failed on Windows.
+  Co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
+* Add tests for ros2plugin (`#320 <https://github.com/ros/pluginlib/issues/320>`_)
+* Fix duplicate packages and crash on incomplete XML in ros2 plugin list (`#321 <https://github.com/ros/pluginlib/issues/321>`_)
+* Contributors: Alejandro Hernández Cordero, Chris Lalancette
+
 6.0.3 (2026-10-22)
 ------------------
 * Clean ros2plugin dependencies (`#310 <https://github.com/ros/pluginlib/issues/310>`_)
