@@ -18,8 +18,14 @@ from ros2plugin.verb.list import ListVerb
 
 
 def run_list(capsys, *, packages=False, package=None):
-    ListVerb().main(args=argparse.Namespace(packages=packages, package=package))
-    return capsys.readouterr().out.splitlines()
+    return run_list_with_errors(capsys, packages=packages, package=package)[1]
+
+
+def run_list_with_errors(capsys, *, packages=False, package=None):
+    """Return the exit code, the stdout lines and the stderr lines of the list verb."""
+    rc = ListVerb().main(args=argparse.Namespace(packages=packages, package=package))
+    captured = capsys.readouterr()
+    return rc, captured.out.splitlines(), captured.err.splitlines()
 
 
 def test_add_arguments():
@@ -46,27 +52,60 @@ def test_list_single_package(plugin_prefix, capsys):
 
 
 def test_list_unknown_package(plugin_prefix, capsys):
-    assert run_list(capsys, package='unknown_pkg') == []
+    rc, out, err = run_list_with_errors(capsys, package='unknown_pkg')
+    assert rc == 'Package unknown_pkg not found.'
+    assert out == []
+    assert err == []
+
+
+def test_list_package_without_plugins(plugin_prefix, capsys):
+    # The package exists, so this is not an error, but it is reported.
+    index = plugin_prefix / 'share' / 'ament_index' / 'resource_index'
+    (index / 'packages' / 'pkg_empty').write_text('')
+    rc, out, err = run_list_with_errors(capsys, package='pkg_empty')
+    assert rc is None
+    assert out == []
+    assert err == ['Package pkg_empty does not export any plugins.']
+
+
+def test_list_single_package_without_problems(plugin_prefix, capsys):
+    rc, _, err = run_list_with_errors(capsys, package='pkg_a')
+    assert rc is None
+    assert err == []
+
+
+def test_list_package_with_missing_manifest(plugin_prefix, capsys):
+    rc, out, err = run_list_with_errors(capsys, package='pkg_b')
+    assert rc == 1
+    assert out == ['pkg_b:']
+    # The full path that was checked is shown.
+    assert err == [
+        'XML manifest ' + str(plugin_prefix / 'share' / 'pkg_b' / 'missing.xml') +
+        ' not found.']
 
 
 def test_list_all(plugin_prefix, capsys):
-    output = run_list(capsys)
+    rc, output, errors = run_list_with_errors(capsys)
 
-    assert output[:3] == [
+    # Problems with some packages make the exit code non-zero...
+    assert rc == 1
+    # ...but the other packages are still listed on stdout.
+    assert output == [
         'pkg_a:',
         '\tpkg_a/foo [pkg_a::Foo] (base: base_pkg::Base)',
         '\tpkg_a::Bar [pkg_a::Bar] (base: base_pkg::Base)',
-    ]
-    # Problems with one package are reported and the others are still listed.
-    assert output[3:5] == ['pkg_b:', 'XML manifest missing.xml not found.']
-    assert output[5] == 'pkg_c:'
-    assert output[6] == (
-        'Failed to parse plugin XML file: ' +
-        str(plugin_prefix / 'share' / 'pkg_c' / 'broken.xml'))
-    assert output[7].startswith('XML error: ')
-    assert output[8:] == [
+        'pkg_b:',
+        'pkg_c:',
         'pkg_d:',
         '\tpkg_d/baz [pkg_d::Baz] (base: other_pkg::Other)',
         'pkg_ghost:',
-        'Package pkg_ghost not found.',
     ]
+    # The problems are reported on stderr.
+    assert errors[0] == (
+        'XML manifest ' + str(plugin_prefix / 'share' / 'pkg_b' / 'missing.xml') +
+        ' not found.')
+    assert errors[1] == (
+        'Failed to parse plugin XML file: ' +
+        str(plugin_prefix / 'share' / 'pkg_c' / 'broken.xml'))
+    assert errors[2].startswith('XML error: ')
+    assert errors[3:] == ['Package pkg_ghost not found.']

@@ -69,6 +69,7 @@ For example, without the ``pluginlib_export_plugin_description_file()`` line:
 .. code-block:: console
 
    $ ros2 plugin list --package polygon_plugins
+   Package polygon_plugins does not export any plugins.
    $ ros2 plugin list --packages | grep polygon
    $ ros2 run polygon_base area_node
    Failed to load polygon_plugins::Square: According to the loaded plugin descriptions the class polygon_plugins::Square with base class type polygon_base::RegularPolygon does not exist. Declared types are
@@ -180,6 +181,10 @@ installed.
 The description file is broken
 ------------------------------
 
+The problems in this section are printed on standard error, and
+``ros2 plugin list`` exits with code 1, so scripts can detect them.
+The other packages are still listed.
+
 If the description file is not valid XML, ``ros2 plugin list`` prints the
 parse error with the file and the position:
 
@@ -197,7 +202,7 @@ example because it was deleted from the install directory, it prints:
 
    $ ros2 plugin list --package polygon_plugins
    polygon_plugins:
-   XML manifest plugins.xml not found.
+   XML manifest <ws>/install/polygon_plugins/share/polygon_plugins/plugins.xml not found.
 
 A ``<class>`` without ``type`` or ``base_class_type`` is skipped, and the
 other classes are still listed:
