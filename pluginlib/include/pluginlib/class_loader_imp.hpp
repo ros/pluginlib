@@ -686,23 +686,30 @@ void ClassLoader<T>::processSingleXMLPluginFile(
         xml_file.c_str());
     }
 
-    tinyxml2::XMLElement * class_element = library->FirstChildElement("class");
-    while (class_element) {
-      std::string derived_class;
-      if (class_element->Attribute("type") != nullptr) {
-        derived_class = std::string(class_element->Attribute("type"));
-      } else {
-        throw pluginlib::ClassLoaderException(
-                "Class could not be loaded. Attribute 'type' in class tag is missing.");
+    // Advance to the next <class> in the loop statement so that the error
+    // paths below, which `continue`, skip only the invalid class.
+    for (tinyxml2::XMLElement * class_element = library->FirstChildElement("class");
+      class_element != nullptr; class_element = class_element->NextSiblingElement("class"))
+    {
+      const char * type_attr = class_element->Attribute("type");
+      if (nullptr == type_attr) {
+        RCUTILS_LOG_ERROR_NAMED("pluginlib.ClassLoader",
+          "Skipped class '%s': attribute 'type' in 'class' tag is missing in %s.",
+          class_element->Attribute("name") ? class_element->Attribute("name") : "",
+          xml_file.c_str());
+        continue;
       }
+      std::string derived_class(type_attr);
 
-      std::string base_class_type;
-      if (class_element->Attribute("base_class_type") != nullptr) {
-        base_class_type = std::string(class_element->Attribute("base_class_type"));
-      } else {
-        throw pluginlib::ClassLoaderException(
-                "Class could not be loaded. Attribute 'base_class_type' in class tag is missing.");
+      const char * base_class_type_attr = class_element->Attribute("base_class_type");
+      if (nullptr == base_class_type_attr) {
+        RCUTILS_LOG_ERROR_NAMED("pluginlib.ClassLoader",
+          "Skipped class '%s': attribute 'base_class_type' in 'class' tag is missing in %s.",
+          class_element->Attribute("name") ? class_element->Attribute("name") : type_attr,
+          xml_file.c_str());
+        continue;
       }
+      std::string base_class_type(base_class_type_attr);
 
       std::string lookup_name;
       if (class_element->Attribute("name") != nullptr) {
@@ -735,9 +742,6 @@ void ClassLoader<T>::processSingleXMLPluginFile(
           lookup_name, derived_class, base_class_type, package_name, description_str,
           library_path, xml_file);
       }
-
-      // step to next class_element
-      class_element = class_element->NextSiblingElement("class");
     }
   }
 }

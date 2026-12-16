@@ -165,7 +165,7 @@ All are in ``<pluginlib/exceptions.hpp>`` and derive from
    * - Exception
      - Thrown when
    * - :cpp:class:`pluginlib::ClassLoaderException`
-     - The package isn't found, or a ``<class>`` lacks ``type`` or ``base_class_type``.
+     - The package isn't found.
    * - :cpp:class:`pluginlib::LibraryLoadException`
      - The class isn't declared, or its library can't be found or loaded.
    * - :cpp:class:`pluginlib::CreateClassException`

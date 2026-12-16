@@ -793,6 +793,7 @@ read instead of the ament index; the files are installed by ``polygon_examples``
      attempt("missing type attribute", [] {
          Loader loader("polygon_base", "polygon_base::RegularPolygon", "plugin",
          errors_file("missing_type.xml"));
+         std::cout << "declared classes: " << loader.getDeclaredClasses().size() << "\n";
        });
      return 0;
    }
@@ -819,7 +820,9 @@ read instead of the ament index; the files are installed by ``polygon_examples``
    declared classes: 0
    no exception
    == missing type attribute
-   ClassLoaderException: Class could not be loaded. Attribute 'type' in class tag is missing.
+   [ERROR] [<time>] [pluginlib.ClassLoader]: Skipped class 'errors/missing_type': attribute 'type' in 'class' tag is missing in ~/ws/install/polygon_examples/share/polygon_examples/errors/missing_type.xml.
+   declared classes: 0
+   no exception
 
 What happens in each case:
 
@@ -838,8 +841,5 @@ The ``base_class_type`` is another class
 The XML is malformed, or has another root element
    The file is skipped and an error is logged.
 ``type`` or ``base_class_type`` is missing
-   The ``ClassLoader`` constructor throws :cpp:class:`pluginlib::ClassLoaderException`.
-
-A description file with a missing ``type`` or ``base_class_type`` makes the constructor throw even
-when it is one of many installed files, so check that ``ClassLoader`` construction is inside your
-``try`` block.
+   That class is skipped and an error naming the file is logged.
+   The other classes, in the same file or in other files, are still declared.
