@@ -415,6 +415,22 @@ TEST(PluginlibTest, refreshDeclaredClasses) {
   EXPECT_EQ(100.0, foo->result());
 }
 
+TEST(PluginlibTest, libraryIsLoadedOnceForSeveralInstances) {
+  pluginlib::ClassLoader<test_base::Fubar> pl("test_pluginlib", "test_base::Fubar");
+  {
+    std::shared_ptr<test_base::Fubar> a = pl.createSharedInstance("test_pluginlib/foo");
+    std::shared_ptr<test_base::Fubar> b = pl.createSharedInstance("test_pluginlib/foo");
+    pluginlib::UniquePtr<test_base::Fubar> c = pl.createUniqueInstance("test_pluginlib/bar");
+  }
+
+  // Destroying the instances doesn't unload the library, and a single unload is enough,
+  // however many instances were created.
+  EXPECT_TRUE(pl.isClassLoaded("test_pluginlib/foo"));
+  EXPECT_EQ(0, pl.unloadLibraryForClass("test_pluginlib/foo"));
+  EXPECT_FALSE(pl.isClassLoaded("test_pluginlib/foo"));
+  EXPECT_FALSE(pl.isClassLoaded("test_pluginlib/bar"));
+}
+
 TEST(PluginlibTest, libraryNameWithLibPrefix) {
   // 'libtest_plugins' is found as 'test_plugins' on every platform.
   const std::string xml_path = writePluginXml(
