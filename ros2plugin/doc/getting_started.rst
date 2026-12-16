@@ -92,6 +92,37 @@ To see the plugins of a single package, give its name with ``--package``:
 
 If the package doesn't exist, or exports no plugins, nothing is printed.
 
+Plugins of one base package
+---------------------------
+
+Every plugin is registered for a *base package*: the package of its base
+class, given as the first argument of
+``pluginlib_export_plugin_description_file()``.
+A ``pluginlib::ClassLoader`` created for that package is the one that finds
+it.
+``--base-package`` keeps only the plugins registered for one base package, and
+works together with ``--packages`` and ``--package``.
+For example, the packages that provide transports for ``image_transport``:
+
+.. code-block:: console
+
+   $ ros2 plugin list --packages --base-package image_transport
+   compressed_depth_image_transport
+   compressed_image_transport
+   image_transport
+   resize_image_transport
+   theora_image_transport
+   zstd_image_transport
+
+``--show-base-package`` adds the base package to every plugin line:
+
+.. code-block:: console
+
+   $ ros2 plugin list --package image_transport --show-base-package
+   image_transport:
+   	image_transport/raw_pub [image_transport::RawPublisher] (base: image_transport::PublisherPlugin) (base package: image_transport)
+   	image_transport/raw_sub [image_transport::RawSubscriber] (base: image_transport::SubscriberPlugin) (base package: image_transport)
+
 Plugins of one base class
 -------------------------
 
