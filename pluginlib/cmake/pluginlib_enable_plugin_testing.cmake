@@ -161,7 +161,7 @@ function(pluginlib_enable_plugin_testing)
 
   # Write the plugin descriptions in share/
   set(ament_index_plugin_content "")
-  foreach(plugin_description_path "${ARG_PLUGIN_DESCRIPTIONS}")
+  foreach(plugin_description_path IN LISTS ARG_PLUGIN_DESCRIPTIONS)
     list(APPEND input_files "${plugin_description_path}")
     list(APPEND input_content "")
     list(APPEND output_files "${prefix}/share/${ARG_PACKAGE_NAME}/${plugin_description_path}")
@@ -215,7 +215,7 @@ function(pluginlib_enable_plugin_testing)
   # Copy library targets at build time; but make directory at configure time
   # because `cmake -E copy` does not make directories
   file(MAKE_DIRECTORY "${prefix}/lib")
-  foreach(plugin_library "${ARG_PLUGIN_LIBRARIES}")
+  foreach(plugin_library IN LISTS ARG_PLUGIN_LIBRARIES)
     add_custom_command(TARGET "${plugin_library}"
       POST_BUILD
       COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE:${plugin_library}>

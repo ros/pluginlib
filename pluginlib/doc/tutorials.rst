@@ -668,8 +668,21 @@ The ``if(BUILD_TESTING)`` block of ``greeter/CMakeLists.txt`` above uses it for 
 
    Summary: 2 tests, 0 errors, 0 failures, 0 skipped
 
-Give ``PLUGIN_DESCRIPTIONS`` one description file and ``PLUGIN_LIBRARIES`` one library target,
-as in this example; see :doc:`reference` for all the arguments.
+``PLUGIN_DESCRIPTIONS`` and ``PLUGIN_LIBRARIES`` take several values when a package has more
+than one description file or plugin library.
+For example, with the English and Spanish plugins in their own libraries and description files:
+
+.. code-block:: cmake
+
+   pluginlib_enable_plugin_testing(
+     CMAKE_TARGET_VAR mock_install_target
+     AMENT_PREFIX_PATH_VAR mock_install_path
+     PLUGIN_CATEGORY greeter
+     PLUGIN_DESCRIPTIONS english.xml spanish.xml
+     PLUGIN_LIBRARIES greeter_english greeter_spanish
+   )
+
+See :doc:`reference` for all the arguments.
 
 Handling errors
 ---------------

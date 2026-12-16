@@ -1,0 +1,5 @@
+<library path="test_extra_plugins">
+  <class name="test_pluginlib/baz" type="test_extra_plugins::Baz" base_class_type="test_base::Fubar">
+    <description>This is a baz plugin, in its own library and description file.</description>
+  </class>
+</library>
