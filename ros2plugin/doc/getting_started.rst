@@ -154,4 +154,10 @@ Shell completion
 ``ros2 plugin`` uses the same completion as the rest of the ``ros2`` command.
 Once completion is set up for ``ros2``, the command, the ``list`` verb and its
 options complete with :kbd:`Tab`.
-Package names after ``--package`` don't complete.
+After ``--package``, :kbd:`Tab` completes the names of the packages that
+export plugins:
+
+.. code-block:: console
+
+   $ ros2 plugin list --package image_t<Tab>
+   $ ros2 plugin list --package image_transport

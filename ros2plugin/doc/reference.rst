@@ -20,17 +20,22 @@ ros2 plugin list
 
 .. code-block:: text
 
-   usage: ros2 plugin list [-h] [--packages] [--package PACKAGE]
+   usage: ros2 plugin list [-h] [--packages | --package PACKAGE]
 
 Prints the plugins declared by every installed package that exports plugins
 with pluginlib, sorted by package name.
 
 ``--packages``
    Print only the names of the packages that export plugins, one per line.
-   If given, ``--package`` is ignored.
+   It can't be combined with ``--package``; the command then exits with code 2:
+
+   .. code-block:: text
+
+      ros2 plugin list: error: argument --package: not allowed with argument --packages
 
 ``--package PACKAGE``
    Print only the plugins of ``PACKAGE``.
+   :kbd:`Tab` completes the names of the packages that export plugins.
    Nothing is printed if the package doesn't exist or exports no plugins.
 
 Output
