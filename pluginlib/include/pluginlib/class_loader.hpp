@@ -52,6 +52,7 @@ template<class T>
 class ClassLoader : public ClassLoaderBase
 {
 public:
+  /// Iterator over the declared classes, keyed by lookup name.
   using ClassMapIterator = typename std::map<std::string, ClassDesc>::iterator;
 
   /**
@@ -257,7 +258,7 @@ private:
   std::map<std::string, ClassDesc> determineAvailableClasses(
     const std::vector<std::string> & plugin_xml_paths);
 
-  /// Open a package.xml file and extract the package name (i.e. contents of <name> tag).
+  /// Open a package.xml file and extract the package name (i.e. contents of the `name` tag).
   /**
    * \param package_xml_path The path to the package.xml file
    * \return The name of the package if successful, otherwise an empty string

@@ -3,10 +3,7 @@
 <package format="2">
   <name>pluginlib</name>
   <version>6.0.4</version>
-  <description>
-    The pluginlib package provides tools for writing and dynamically loading plugins using the ROS build infrastructure.
-    To work, these tools require plugin providers to register their plugins in the package.xml of their package.
-  </description>
+  <description>The pluginlib package provides tools for writing and dynamically loading plugins using the ROS build infrastructure.</description>
 
   <maintainer email="clalancette@gmail.com">Chris Lalancette</maintainer>
 
@@ -37,5 +34,6 @@
 
   <export>
     <build_type>ament_cmake</build_type>
+    <rosdoc2>rosdoc2.yaml</rosdoc2>
   </export>
 </package>
