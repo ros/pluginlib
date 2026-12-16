@@ -31,7 +31,11 @@ with pluginlib, sorted by package name.
 
 ``--package PACKAGE``
    Print only the plugins of ``PACKAGE``.
-   Nothing is printed if the package doesn't exist or exports no plugins.
+   If the package doesn't exist, prints ``Package <package> not found.`` on
+   standard error and exits with code 1.
+   If it exists but exports no plugins, prints
+   ``Package <package> does not export any plugins.`` on standard error and
+   exits with code 0.
 
 Output
 ~~~~~~
@@ -60,10 +64,14 @@ Messages
 
 These messages are printed instead of the plugins of a package, or between
 them.
-They go to standard output, and the exit code is still 0.
+They go to standard error, so standard output only has the package names and
+plugins.
+The other packages are still listed, and at the end the command exits with
+code 1.
 
-``XML manifest <file> not found.``
+``XML manifest <path> not found.``
    The ament index points to a description file that doesn't exist.
+   ``<path>`` is the full path that was checked.
 
 ``Failed to parse plugin XML file: <path>`` followed by ``XML error: <error>``
    The description file is not valid XML.
@@ -71,6 +79,8 @@ They go to standard output, and the exit code is still 0.
 ``Skipping class without 'type' or 'base_class_type' in <path>.``
    A ``<class>`` element lacks one of the two required attributes.
    The other classes of the file are still printed.
+   This is reported as an error because ``pluginlib::ClassLoader`` can't
+   read that file either.
 
 ``Package <package> not found.``
    The package is in the ament index but its prefix can't be found.

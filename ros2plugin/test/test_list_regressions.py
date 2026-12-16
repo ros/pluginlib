@@ -46,6 +46,12 @@ def _list(capsys, *, packages=False):
     return capsys.readouterr().out.splitlines()
 
 
+def _list_with_errors(capsys):
+    rc = ListVerb().main(args=argparse.Namespace(packages=False, package=None))
+    captured = capsys.readouterr()
+    return rc, captured.out.splitlines(), captured.err.splitlines()
+
+
 def test_package_with_several_base_classes_is_listed_once(prefix, capsys):
     _add_plugins(
         prefix, 'pkg', 'base_a', 'a.xml',
@@ -80,9 +86,10 @@ def test_class_with_missing_attributes_is_skipped(prefix, capsys):
 
     xml = prefix / 'share' / 'pkg' / 'plugins.xml'
     skipped = f"Skipping class without 'type' or 'base_class_type' in {xml}."
-    assert _list(capsys) == [
+    rc, out, err = _list_with_errors(capsys)
+    assert rc == 1
+    assert out == [
         'pkg:',
-        skipped,
-        skipped,
         '\tpkg/foo [pkg::Foo] (base: base::Base)',
     ]
+    assert err == [skipped, skipped]
