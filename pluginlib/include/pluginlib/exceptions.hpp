@@ -42,6 +42,7 @@ namespace pluginlib
 class PluginlibException : public std::runtime_error
 {
 public:
+  /// Create the exception with the given error message.
   explicit PluginlibException(const std::string & error_desc)
   : std::runtime_error(error_desc) {}
 };
@@ -53,6 +54,7 @@ public:
 class InvalidXMLException : public PluginlibException
 {
 public:
+  /// Create the exception with the given error message.
   explicit InvalidXMLException(const std::string & error_desc)
   : PluginlibException(error_desc) {}
 };
@@ -64,6 +66,7 @@ public:
 class LibraryLoadException : public PluginlibException
 {
 public:
+  /// Create the exception with the given error message.
   explicit LibraryLoadException(const std::string & error_desc)
   : PluginlibException(error_desc) {}
 };
@@ -75,6 +78,7 @@ public:
 class ClassLoaderException : public PluginlibException
 {
 public:
+  /// Create the exception with the given error message.
   explicit ClassLoaderException(const std::string & error_desc)
   : PluginlibException(error_desc) {}
 };
@@ -86,6 +90,7 @@ public:
 class LibraryUnloadException : public PluginlibException
 {
 public:
+  /// Create the exception with the given error message.
   explicit LibraryUnloadException(const std::string & error_desc)
   : PluginlibException(error_desc) {}
 };
@@ -97,6 +102,7 @@ public:
 class CreateClassException : public PluginlibException
 {
 public:
+  /// Create the exception with the given error message.
   explicit CreateClassException(const std::string & error_desc)
   : PluginlibException(error_desc) {}
 };
