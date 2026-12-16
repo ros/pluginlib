@@ -101,8 +101,8 @@ With the package of the plugins instead:
 
    pluginlib_export_plugin_description_file(polygon_plugins plugins.xml)
 
-``ros2 plugin list`` still shows both plugins, because it reads every
-pluginlib entry, but the loader can't see them:
+By default, ``ros2 plugin list`` still shows both plugins, because it reads
+every pluginlib entry, but the loader can't see them:
 
 .. code-block:: console
 
@@ -113,18 +113,34 @@ pluginlib entry, but the loader can't see them:
    $ ros2 run polygon_base area_node
    Failed to load polygon_plugins::Square: According to the loaded plugin descriptions the class polygon_plugins::Square with base class type polygon_base::RegularPolygon does not exist. Declared types are
 
-The output of ``ros2 plugin list`` doesn't say under which package the
-plugins were registered.
-To see it, list the pluginlib entries the package installed in the ament
-index.
-The name before ``__pluginlib__plugin`` must be the package of the base class:
+``--show-base-package`` shows the problem: the plugins are registered for
+``polygon_plugins``, while the loader is created for ``polygon_base``:
 
 .. code-block:: console
 
-   $ ls $(ros2 pkg prefix polygon_plugins)/share/ament_index/resource_index | grep pluginlib
-   polygon_plugins__pluginlib__plugin
+   $ ros2 plugin list --package polygon_plugins --show-base-package
+   polygon_plugins:
+   	polygon_plugins::Square [polygon_plugins::Square] (base: polygon_base::RegularPolygon) (base package: polygon_plugins)
+   	polygon_plugins::Triangle [polygon_plugins::Triangle] (base: polygon_base::RegularPolygon) (base package: polygon_plugins)
 
-With the right call, it is:
+Asking for the plugins of the loader's package gives the same answer from the
+other side, because the package is not in the list:
+
+.. code-block:: console
+
+   $ ros2 plugin list --packages --base-package polygon_base
+
+With the right call, the base package is ``polygon_base``:
+
+.. code-block:: console
+
+   $ ros2 plugin list --package polygon_plugins --show-base-package
+   polygon_plugins:
+   	polygon_plugins::Square [polygon_plugins::Square] (base: polygon_base::RegularPolygon) (base package: polygon_base)
+   	polygon_plugins::Triangle [polygon_plugins::Triangle] (base: polygon_base::RegularPolygon) (base package: polygon_base)
+
+The base package is the name of the ament index entry the package installed,
+before ``__pluginlib__plugin``, so it can also be checked there:
 
 .. code-block:: console
 
@@ -216,7 +232,7 @@ Summary
 What ``ros2 plugin list`` shows        Likely cause                    What to check
 =====================================  ==============================  =============================
 Package missing                        Plugins not exported            ``CMakeLists.txt``, rebuild
-Plugin listed, loader can't find it    Wrong base package in export    ament index entry name
+Plugin listed, loader can't find it    Wrong base package in export    ``--show-base-package``
 Wrong ``base``                         Typo in ``base_class_type``     ``plugins.xml``
 Everything right, library error        Wrong ``<library path>``        ``plugins.xml``, install
 Parse error or file not found          Broken or missing file          ``plugins.xml``, install

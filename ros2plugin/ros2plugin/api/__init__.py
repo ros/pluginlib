@@ -81,3 +81,37 @@ def get_registered_plugin_resources():
         (package_name, get_package_plugin_resource(package_name=package_name))
         for package_name in get_package_names_with_plugin_resource_types()
     ]
+
+
+def get_base_package(resource_type):
+    """
+    Get the base package of a plugin resource type.
+
+    The base package is the first argument of ``pluginlib_export_plugin_description_file()``:
+    a ``pluginlib::ClassLoader`` created for that package reads the plugins registered under it.
+
+    :param str resource_type: a plugin resource type, such as
+        ``image_transport__pluginlib__plugin``.
+    :return: the base package, such as ``image_transport``.
+    """
+    return resource_type.split(PLUGIN_RESOURCE_TYPE)[0]
+
+
+def get_package_plugin_resources_by_base_package(*, package_name=None):
+    """
+    Get the plugin resources registered in the ament index for the given package.
+
+    Unlike :func:`get_package_plugin_resource`, it keeps the base package each
+    description file is registered for.
+
+    :param package_name: whose plugin resources are to be retrieved.
+    :return: a list of (base package, plugin resource relative path) tuples.
+    """
+    package_plugins = []
+    for plugin_resource in get_registered_plugin_resource_list():
+        if has_resource(plugin_resource, package_name):
+            component_registry, _ = get_resource(plugin_resource, package_name)
+            base_package = get_base_package(plugin_resource)
+            package_plugins += [
+                (base_package, line.split(';')[0]) for line in component_registry.splitlines()]
+    return package_plugins

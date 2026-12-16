@@ -21,6 +21,7 @@ ros2 plugin list
 .. code-block:: text
 
    usage: ros2 plugin list [-h] [--packages] [--package PACKAGE]
+                           [--base-package BASE_PACKAGE] [--show-base-package]
 
 Prints the plugins declared by every installed package that exports plugins
 with pluginlib, sorted by package name.
@@ -32,6 +33,15 @@ with pluginlib, sorted by package name.
 ``--package PACKAGE``
    Print only the plugins of ``PACKAGE``.
    Nothing is printed if the package doesn't exist or exports no plugins.
+
+``--base-package BASE_PACKAGE``
+   Only consider the plugins registered for ``BASE_PACKAGE``, the package a
+   ``pluginlib::ClassLoader`` must be created with to find them.
+   Works with ``--packages`` and ``--package``.
+   Packages with no plugin registered for it are not printed.
+
+``--show-base-package``
+   Add ``(base package: <base package>)`` to every plugin line.
 
 Output
 ~~~~~~
@@ -54,6 +64,18 @@ plugin, indented with a tab:
 
 ``<base class type>``
    The ``base_class_type`` attribute: the C++ base class it implements.
+
+With ``--show-base-package``, each line ends with the base package the plugin
+is registered for:
+
+.. code-block:: text
+
+   	<lookup name> [<class type>] (base: <base class type>) (base package: <base package>)
+
+``<base package>``
+   The first argument of ``pluginlib_export_plugin_description_file()``.
+   It must be the package a ``pluginlib::ClassLoader`` is created with, usually
+   the package of the base class.
 
 Messages
 ~~~~~~~~
@@ -131,8 +153,17 @@ scripts:
    A list of ``(package name, description file paths)`` tuples for every
    package that exports plugins.
 
-To find which packages export plugins for one base package, ask the ament
-index directly:
+``get_package_plugin_resources_by_base_package(package_name=...)``
+   Like ``get_package_plugin_resource()``, but returns
+   ``(base package, description file path)`` tuples.
+
+``get_base_package(resource_type)``
+   The base package of a resource type:
+   ``image_transport__pluginlib__plugin`` gives ``image_transport``.
+
+To find which packages export plugins for one base package from Python, ask
+the ament index directly (on the command line, use
+``ros2 plugin list --packages --base-package <base package>``):
 
 .. code-block:: python
 
