@@ -415,6 +415,20 @@ TEST(PluginlibTest, refreshDeclaredClasses) {
   EXPECT_EQ(100.0, foo->result());
 }
 
+TEST(PluginlibTest, refreshDeclaredClassesKeepsLoadedClasses) {
+  pluginlib::ClassLoader<test_base::Fubar> pl("test_pluginlib", "test_base::Fubar");
+  std::shared_ptr<test_base::Fubar> foo = pl.createSharedInstance("test_pluginlib/foo");
+  const std::string library_path = pl.getClassLibraryPath("test_pluginlib/foo");
+  ASSERT_NE("UNRESOLVED", library_path);
+
+  // A class whose library is loaded keeps its resolved library, so it can still be unloaded.
+  pl.refreshDeclaredClasses();
+  EXPECT_EQ(library_path, pl.getClassLibraryPath("test_pluginlib/foo"));
+  foo.reset();
+  EXPECT_EQ(0, pl.unloadLibraryForClass("test_pluginlib/foo"));
+  EXPECT_FALSE(pl.isClassLoaded("test_pluginlib/foo"));
+}
+
 TEST(PluginlibTest, libraryNameWithLibPrefix) {
   // 'libtest_plugins' is found as 'test_plugins' on every platform.
   const std::string xml_path = writePluginXml(

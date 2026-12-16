@@ -747,13 +747,14 @@ void ClassLoader<T>::refreshDeclaredClasses()
 /***************************************************************************/
 {
   RCUTILS_LOG_DEBUG_NAMED("pluginlib.ClassLoader", "Refreshing declared classes.");
-  // determine classes not currently loaded for removal
+  // Determine the classes not currently loaded, for removal. Classes whose library is loaded
+  // are kept as they are, so they keep their resolved library path and can still be unloaded.
   // The registered library list is fixed for the duration of this scan, so query it once
   // rather than rebuilding the vector for every declared class.
   const std::vector<std::string> open_libs = lowlevel_class_loader_.getRegisteredLibraries();
   std::list<std::string> remove_classes;
   for (const auto & [lookup_name, desc] : classes_available_) {
-    if (std::ranges::find(open_libs, desc.resolved_library_path_) != open_libs.end()) {
+    if (std::ranges::find(open_libs, desc.resolved_library_path_) == open_libs.end()) {
       remove_classes.push_back(lookup_name);
     }
   }
