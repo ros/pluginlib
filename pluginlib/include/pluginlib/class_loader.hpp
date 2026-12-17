@@ -74,10 +74,12 @@ public:
 
   /// Create an instance of a desired class.
   /**
-   * Implicitly calls loadLibraryForClass() to increment the library counter.
+   * Calls loadLibraryForClass() if the library of the class isn't loaded yet;
+   * later instances of classes from the same library reuse it.
    *
-   * Deleting the instance and calling unloadLibraryForClass() is automatically
-   * handled by the shared pointer.
+   * The shared pointer deletes the instance. Destroying the instance doesn't
+   * unload the library: call unloadLibraryForClass() once its instances are
+   * destroyed, or let the ClassLoader destructor unload it.
    * \param lookup_name The name of the class to load
    * \param args Arguments passed to the constructor of the plugin.
    *   Plugin parameters must be declared using class_loader::InterfaceTraits.
@@ -92,10 +94,12 @@ public:
 
   /// Create an instance of a desired class.
   /**
-   * Implicitly calls loadLibraryForClass() to increment the library counter.
+   * Calls loadLibraryForClass() if the library of the class isn't loaded yet;
+   * later instances of classes from the same library reuse it.
    *
-   * Deleting the instance and calling unloadLibraryForClass() is automatically
-   * handled by the unique pointer.
+   * The unique pointer deletes the instance. Destroying the instance doesn't
+   * unload the library: call unloadLibraryForClass() once its instances are
+   * destroyed, or let the ClassLoader destructor unload it.
    *
    * If you release the wrapped pointer you must manually call the original
    * deleter when you want to destroy the released pointer.
@@ -114,12 +118,13 @@ public:
 
   /// Create an instance of a desired class.
   /**
-   * Implicitly calls loadLibraryForClass() to increment the library counter.
+   * Calls loadLibraryForClass() if the library of the class isn't loaded yet;
+   * later instances of classes from the same library reuse it.
    *
    * \attention The ownership is transferred to the caller, which is responsible
-   *   for deleting the instance and calling unloadLibraryForClass()
-   *   (in order to decrement the associated library counter and unloading it
-   *   if it is no more used).
+   *   for deleting the instance. class_loader can't track unmanaged instances,
+   *   so it keeps their library loaded until the process exits, even after
+   *   unloadLibraryForClass().
    * \param lookup_name The name of the class to load
    * \param args Arguments passed to the constructor of the plugin.
    *   Plugin parameters must be declared using class_loader::InterfaceTraits.
