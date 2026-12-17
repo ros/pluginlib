@@ -30,6 +30,7 @@
 
 #include <filesystem>
 #include <fstream>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -168,20 +169,38 @@ TEST_F(XmlParsingTest, classesOfOtherBaseTypesAreIgnored) {
   EXPECT_FALSE(loader.isClassAvailable("test_pluginlib/other"));
 }
 
-TEST_F(XmlParsingTest, classWithoutTypeThrows) {
+TEST_F(XmlParsingTest, classWithoutTypeIsSkipped) {
   const std::string xml = writePluginXml(
-    "<library path=\"test_plugins\">"
-    "<class name=\"test_pluginlib/foo\" base_class_type=\"test_base::Fubar\"/>"
-    "</library>");
-  EXPECT_THROW(makeLoader(xml), pluginlib::ClassLoaderException);
+    std::string("<library path=\"test_plugins\">") +
+    "<class name=\"test_pluginlib/no_type\" base_class_type=\"test_base::Fubar\"/>" +
+    kFooClass + "</library>");
+  Loader loader = makeLoader(xml);
+  EXPECT_EQ(std::vector<std::string>{"test_pluginlib/foo"}, loader.getDeclaredClasses());
 }
 
-TEST_F(XmlParsingTest, classWithoutBaseClassTypeThrows) {
+TEST_F(XmlParsingTest, classWithoutBaseClassTypeIsSkipped) {
   const std::string xml = writePluginXml(
+    std::string("<library path=\"test_plugins\">") +
+    "<class name=\"test_pluginlib/no_base\" type=\"test_plugins::Foo\"/>" +
+    kFooClass + "</library>");
+  Loader loader = makeLoader(xml);
+  EXPECT_EQ(std::vector<std::string>{"test_pluginlib/foo"}, loader.getDeclaredClasses());
+}
+
+TEST_F(XmlParsingTest, invalidClassDoesNotHideOtherFiles) {
+  const std::string valid = writePluginXml(
+    std::string("<library path=\"test_plugins\">") + kFooClass + "</library>");
+  const std::string invalid = write(
+    "invalid_class.xml",
     "<library path=\"test_plugins\">"
-    "<class name=\"test_pluginlib/foo\" type=\"test_plugins::Foo\"/>"
+    "<class name=\"test_pluginlib/no_type\" base_class_type=\"test_base::Fubar\"/>"
     "</library>");
-  EXPECT_THROW(makeLoader(xml), pluginlib::ClassLoaderException);
+
+  Loader loader("test_pluginlib", "test_base::Fubar", "plugin", {invalid, valid});
+  EXPECT_EQ(std::vector<std::string>{"test_pluginlib/foo"}, loader.getDeclaredClasses());
+  std::shared_ptr<test_base::Fubar> foo = loader.createSharedInstance("test_pluginlib/foo");
+  foo->initialize(2.0);
+  EXPECT_DOUBLE_EQ(4.0, foo->result());
 }
 
 TEST_F(XmlParsingTest, packageNameIsReadFromNearestPackageXml) {
