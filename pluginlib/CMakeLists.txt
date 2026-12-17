@@ -80,6 +80,23 @@ if(BUILD_TESTING)
     PLUGIN_LIBRARIES test_plugins
   )
 
+  # A second mock install with several plugin description files and libraries
+  add_library(test_extra_plugins SHARED ./test/test_extra_plugins.cpp)
+  target_compile_definitions(test_extra_plugins PRIVATE "TEST_PLUGINLIB_FIXTURE_BUILDING_LIBRARY")
+  target_include_directories(test_extra_plugins PRIVATE
+    "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/test/include>")
+  target_link_libraries(test_extra_plugins ${PROJECT_NAME})
+
+  pluginlib_enable_plugin_testing(
+    CMAKE_TARGET_VAR mock_install_multi_target
+    AMENT_PREFIX_PATH_VAR mock_install_multi_path
+    PACKAGE_NAME "test_pluginlib_multi"
+    PACKAGE_XML "test/test_package_multi.xml"
+    PLUGIN_CATEGORY "test_pluginlib_multi"
+    PLUGIN_DESCRIPTIONS "test/test_plugins.xml" "test/test_extra_plugins.xml"
+    PLUGIN_LIBRARIES test_plugins test_extra_plugins
+  )
+
   ament_add_gtest(${PROJECT_NAME}_unique_ptr_test
     test/unique_ptr_test.cpp
     APPEND_LIBRARY_DIRS "$<TARGET_FILE_DIR:test_plugins>"
@@ -113,6 +130,17 @@ if(BUILD_TESTING)
     target_compile_definitions(${PROJECT_NAME}_list_plugins_test PRIVATE
       "LIST_PLUGINS_EXECUTABLE=\"$<TARGET_FILE:list_plugins>\"")
     add_dependencies(${PROJECT_NAME}_list_plugins_test list_plugins "${mock_install_target}")
+  endif()
+
+  ament_add_gtest(${PROJECT_NAME}_multiple_descriptions_test
+    test/multiple_descriptions_test.cpp
+    APPEND_ENV AMENT_PREFIX_PATH=${mock_install_multi_path}
+  )
+  if(TARGET ${PROJECT_NAME}_multiple_descriptions_test)
+    target_link_libraries(${PROJECT_NAME}_multiple_descriptions_test ${PROJECT_NAME})
+    add_dependencies(${PROJECT_NAME}_multiple_descriptions_test "${mock_install_multi_target}")
+    target_include_directories(${PROJECT_NAME}_multiple_descriptions_test PRIVATE
+      "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/test/include>")
   endif()
 
   ament_add_gtest(${PROJECT_NAME}_xml_parsing_test

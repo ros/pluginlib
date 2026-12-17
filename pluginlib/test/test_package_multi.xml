@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format2.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="2">
+  <name>test_pluginlib_multi</name>
+  <version>2.2.0</version>
+  <description>
+    This tests pluginlib_enable_plugin_testing() with several description files and libraries.
+  </description>
+  <maintainer email="clalancette@gmail.com">Chris Lalancette</maintainer>
+  <license>BSD</license>
+</package>

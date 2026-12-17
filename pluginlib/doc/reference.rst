@@ -42,8 +42,8 @@ pluginlib_enable_plugin_testing
      CMAKE_TARGET_VAR <variable>
      AMENT_PREFIX_PATH_VAR <variable>
      PLUGIN_CATEGORY <category>
-     PLUGIN_DESCRIPTIONS <file>
-     PLUGIN_LIBRARIES <target>
+     PLUGIN_DESCRIPTIONS <file> [<file> ...]
+     PLUGIN_LIBRARIES <target> [<target> ...]
      [PACKAGE_NAME <name>]
      [PACKAGE_XML <file>])
 
@@ -60,10 +60,10 @@ See :doc:`tutorials` for an example.
 ``PLUGIN_CATEGORY``
    The plugin category, as in ``pluginlib_export_plugin_description_file``.
 ``PLUGIN_DESCRIPTIONS``
-   The plugin description file.
+   One or more plugin description files.
 ``PLUGIN_LIBRARIES``
-   The plugin library target.
-   It is copied to the mock install after each build.
+   One or more plugin library targets.
+   They are copied to the mock install after each build.
 ``PACKAGE_NAME``
    Name of the mock package.
    Default: ``PROJECT_NAME``.
