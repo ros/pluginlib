@@ -144,7 +144,7 @@ the ament index.
    * - ``unloadLibraryForClass(name)``
      - Unloads it; returns the pending unload count.
    * - ``refreshDeclaredClasses()``
-     - Reads the description files again.
+     - Reads the description files again; loaded classes are kept.
 
 The ``args...`` are passed to the plugin's constructor; see
 :doc:`tutorials` for how to declare them with ``class_loader::InterfaceTraits``.

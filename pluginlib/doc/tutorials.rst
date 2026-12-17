@@ -337,6 +337,7 @@ Its ``CMakeLists.txt`` builds all the programs of these tutorials:
 
 If plugin packages are installed while your program runs, ``refreshDeclaredClasses()`` reads the
 ament index and the description files again.
+Classes whose library is loaded are kept as they are, so they can still be unloaded afterwards.
 
 Creating instances and their lifetime
 -------------------------------------
