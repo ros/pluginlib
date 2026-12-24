@@ -20,6 +20,7 @@ import xml.etree.ElementTree as ET
 from ament_index_python import get_package_prefix
 from ament_index_python import PackageNotFoundError
 
+from ros2plugin.api import get_package_names_with_plugin_resource_types
 from ros2plugin.api import get_registered_plugin_resources
 from ros2plugin.verb import VerbExtension
 
@@ -27,16 +28,23 @@ from ros2plugin.verb import VerbExtension
 PluginInfo = namedtuple('PluginInfo', ('name', 'type', 'base'))
 
 
+def plugin_package_name_completer(**kwargs):
+    """Complete the names of the packages that export plugins."""
+    return get_package_names_with_plugin_resource_types()
+
+
 class ListVerb(VerbExtension):
     """Output a list of plugins."""
 
     def add_arguments(self, parser, cli_name):
-        parser.add_argument(
+        group = parser.add_mutually_exclusive_group()
+        group.add_argument(
             '--packages', action='store_true',
             help='List the packages that register plugins')
-        parser.add_argument(
+        arg = group.add_argument(
             '--package', type=str,
             help='Name of the package to list plugins from')
+        arg.completer = plugin_package_name_completer
 
     @staticmethod
     def _print_package_names(plugin_resources):
