@@ -90,7 +90,19 @@ To see the plugins of a single package, give its name with ``--package``:
    	image_transport/raw_pub [image_transport::RawPublisher] (base: image_transport::PublisherPlugin)
    	image_transport/raw_sub [image_transport::RawSubscriber] (base: image_transport::SubscriberPlugin)
 
-If the package doesn't exist, or exports no plugins, nothing is printed.
+If the package doesn't exist, the command prints an error and exits with code 1:
+
+.. code-block:: console
+
+   $ ros2 plugin list --package nonexistent
+   Package nonexistent not found.
+
+If it exists but exports no plugins, it says so, and the exit code is 0:
+
+.. code-block:: console
+
+   $ ros2 plugin list --package demo_nodes_cpp
+   Package demo_nodes_cpp does not export any plugins.
 
 Plugins of one base class
 -------------------------

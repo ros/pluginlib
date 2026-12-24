@@ -39,3 +39,18 @@ def test_cli_without_verb(plugin_prefix):
     result = run_ros2_plugin()
     assert result.returncode == 0, result.stderr
     assert 'list' in result.stdout
+
+
+def test_cli_list_unknown_package(plugin_prefix):
+    result = run_ros2_plugin('list', '--package', 'unknown_pkg')
+    assert result.returncode == 1
+    assert result.stdout == ''
+    assert result.stderr.strip() == 'Package unknown_pkg not found.'
+
+
+def test_cli_list_reports_problems_on_stderr(plugin_prefix):
+    result = run_ros2_plugin('list')
+    assert result.returncode == 1
+    assert 'pkg_a:' in result.stdout.splitlines()
+    assert 'not found' not in result.stdout
+    assert 'Failed to parse plugin XML file' in result.stderr
