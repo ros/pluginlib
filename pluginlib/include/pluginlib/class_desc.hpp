@@ -61,13 +61,21 @@ public:
     resolved_library_path_("UNRESOLVED"),
     plugin_manifest_path_(plugin_manifest_path) {}
 
+  /// The name used to look up the class, the `name` attribute in the plugin description file.
   std::string lookup_name_;
+  /// The fully qualified type of the plugin class, the `type` attribute.
   std::string derived_class_;
+  /// The fully qualified type of the base class, the `base_class_type` attribute.
   std::string base_class_;
+  /// The name of the package that exports the plugin.
   std::string package_;
+  /// The text of the `description` element.
   std::string description_;
+  /// The library name from the `path` attribute of the `library` element (not a full path).
   std::string library_name_;
-  std::string resolved_library_path_;  // This is set by pluginlib::ClassLoader at load time.
+  /// The full path of the loaded library, or "UNRESOLVED" until pluginlib::ClassLoader loads it.
+  std::string resolved_library_path_;
+  /// The path of the plugin description file that declares the class.
   std::string plugin_manifest_path_;
 };
 
