@@ -409,7 +409,7 @@ TEST(PluginlibTest, classMissingFromLibrary) {
   // The library of 'test_pluginlib/none' loads, but it does not export the class.
   pluginlib::ClassLoader<test_base::Fubar> pl("test_pluginlib", "test_base::Fubar");
   EXPECT_THROW(
-    pl.createUnmanagedInstance("test_pluginlib/none"), pluginlib::CreateClassException);
+    pl.createUniqueInstance("test_pluginlib/none"), pluginlib::CreateClassException);
 }
 
 TEST(PluginlibTest, refreshDeclaredClasses) {
